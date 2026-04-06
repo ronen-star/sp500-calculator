@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>מחשבון S&P 500</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      min-height: 100vh;
+      color: #fff;
+      padding: 40px 20px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 2rem;
+      margin-bottom: 8px;
+      letter-spacing: 1px;
+      text-shadow: 0 0 20px rgba(255,255,255,0.3);
+    }
+
+    .subtitle {
+      text-align: center;
+      color: rgba(255,255,255,0.55);
+      font-size: 0.95rem;
+      margin-bottom: 50px;
+    }
+
+    /* ── Oval inputs ── */
+    .inputs-wrapper {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 28px;
+      margin-bottom: 60px;
+    }
+
+    .oval-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .oval-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      opacity: 0.85;
+    }
+
+    .oval-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .oval-input {
+      width: 200px;
+      height: 64px;
+      border-radius: 9999px;
+      border: none;
+      outline: none;
+      font-size: 1.5rem;
+      font-weight: 700;
+      text-align: center;
+      color: #fff;
+      background: transparent;
+      border: 3px solid;
+      padding: 0 52px 0 16px;
+      transition: box-shadow 0.2s, transform 0.2s;
+      -moz-appearance: textfield;
+    }
+    .oval-input::-webkit-inner-spin-button,
+    .oval-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    .oval-input:focus {
+      box-shadow: 0 0 22px var(--glow);
+      transform: scale(1.04);
+    }
+
+    .oval-suffix {
+      position: absolute;
+      left: 18px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      opacity: 0.75;
+      pointer-events: none;
+    }
+
+    /* per-card colours */
+    .card-age-start  { --col: #4A90D9; --glow: rgba(74,144,217,0.55);  }
+    .card-age-end    { --col: #9B59B6; --glow: rgba(155,89,182,0.55);  }
+    .card-rate       { --col: #27AE60; --glow: rgba(39,174,96,0.55);   }
+    .card-deposit    { --col: #E67E22; --glow: rgba(230,126,34,0.55);  }
+    .card-initial    { --col: #E91E8C; --glow: rgba(233,30,140,0.55);  }
+    .card-net        { --col: #E74C3C; --glow: rgba(231,76,60,0.55);   }
+
+    .oval-card .oval-input  { border-color: var(--col); color: var(--col); }
+    .oval-card .oval-label  { color: var(--col); }
+    .oval-card .oval-suffix { color: var(--col); }
+
+    .oval-card .oval-input-wrap::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      background: var(--col);
+      opacity: 0.08;
+      z-index: -1;
+    }
+
+    /* ── Charts ── */
+    .charts-section {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 50px;
+    }
+
+    .chart-card {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 20px;
+      padding: 28px 24px 20px;
+      backdrop-filter: blur(8px);
+    }
+
+    .chart-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+      opacity: 0.85;
+      text-align: center;
+    }
+
+    canvas { width: 100% !important; }
+
+    /* ── Summary pills ── */
+    .summary {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 50px;
+    }
+
+    .pill {
+      padding: 10px 28px;
+      border-radius: 9999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .pill span { font-size: 1.1rem; font-weight: 700; }
+  </style>
+</head>
+<body>
+
+<h1>מחשבון השקעה S&amp;P 500</h1>
+<p class="subtitle">הזן את הנתונים — הגרפים יתעדכנו אוטומטית</p>
+
+<div class="inputs-wrapper">
+
+  <div class="oval-card card-age-start">
+    <div class="oval-label">גיל התחלה</div>
+    <div class="oval-input-wrap">
+      <input class="oval-input" id="startAge" type="number" min="1" max="120" value="44">
+      <span class="oval-suffix">גיל</span>
+    </div>
+  </div>
+
+  <div class="oval-card card-age-end">
+    <div class="oval-label">גיל סיום</div>
+    <div class="oval-input-wrap">
+      <input class="oval-input" id="endAge" type="number" min="1" max="120" value="98">
+      <span class="oval-suffix">גיל</span>
+    </div>
+  </div>
+
+  <div class="oval-card card-rate">
+    <div class="oval-label">תשואה שנתית S&P 500</div>
+    <div class="oval-input-wrap">
+      <input class="oval-input" id="rate" type="number" min="0" max="100" step="0.1" value="9">
+      <span class="oval-suffix">%</span>
+    </div>
+  </div>
+
+  <div class="oval-card card-initial">
+    <div class="oval-label">הפקדה ראשונית</div>
+    <div class="oval-input-wrap">
+      <input class="oval-input" id="initialDeposit" type="number" min="0" step="1000" value="0">
+      <span class="oval-suffix">₪</span>
+    </div>
+  </div>
+
+  <div class="oval-card card-deposit">
+    <div class="oval-label">הפקדה חודשית</div>
+    <div class="oval-input-wrap">
+      <input class="oval-input" id="deposit" type="number" min="0" step="100" value="0">
+      <span class="oval-suffix">₪</span>
+    </div>
+  </div>
+
+</div>
+
+<div class="summary" id="summary">
+  <div class="pill">סה"כ הפקדות: <span id="sumSavings">—</span></div>
+  <div class="pill">שווי תיק ההשקעה: <span id="sumInvestment">—</span></div>
+  <div class="pill">רווח מהשקעה: <span id="sumProfit">—</span></div>
+  <div class="pill">רווח נקי לאחר ניכוי מס 25%: <span id="netProfit">—</span></div>
+</div>
+
+<div class="charts-section">
+
+  <div class="chart-card">
+    <div class="chart-title">חיסכון פשוט מול השקעה לאורך השנים</div>
+    <canvas id="lineChart"></canvas>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">פירוק הון לפי גיל: הפקדות מול רווחי ריבית</div>
+    <canvas id="barChart"></canvas>
+  </div>
+
+</div>
+
+<script>
+  // ── Calculation ──────────────────────────────────────────────
+  function calcData(startAge, endAge, monthlyDeposit, rate, initialDeposit) {
+    const rows = [];
+    const annualDeposit = monthlyDeposit * 12;
+    let savings = initialDeposit, investment = initialDeposit;
+
+    for (let age = startAge; age <= endAge; age++) {
+      if (age > startAge) {
+        savings    += annualDeposit;
+        investment  = (investment + annualDeposit) * (1 + rate);
+      }
+      rows.push({ age, savings, investment,
+                  profit: Math.max(0, investment - savings) });
+    }
+    return rows;
+  }
+
+  // ── Formatting ───────────────────────────────────────────────
+  const fmt = v => '₪' + Math.round(v).toLocaleString('he-IL');
+
+  // ── Charts setup ─────────────────────────────────────────────
+  const chartDefaults = {
+    animation: { duration: 400 },
+    plugins: { legend: { labels: { color: '#fff', font: { size: 13 } } } },
+    scales: {
+      x: { ticks: { color: 'rgba(255,255,255,0.6)', maxTicksLimit: 12 },
+           grid:  { color: 'rgba(255,255,255,0.06)' } },
+      y: { ticks: { color: 'rgba(255,255,255,0.6)',
+                    callback: v => v >= 1e6 ? '₪' + (v/1e6).toFixed(1) + 'M'
+                                            : '₪' + (v/1e3).toFixed(0) + 'K' },
+           grid:  { color: 'rgba(255,255,255,0.06)' } }
+    }
+  };
+
+  const lineCtx = document.getElementById('lineChart').getContext('2d');
+  const lineChart = new Chart(lineCtx, {
+    type: 'line',
+    data: { labels: [], datasets: [
+      { label: 'כסף שחסכתם (ללא ריבית)',
+        data: [], borderColor: '#4A90D9', backgroundColor: 'rgba(74,144,217,0.12)',
+        borderWidth: 2.5, pointRadius: 0, fill: true, tension: 0.3 },
+      { label: 'שווי תיק ההשקעה (עם ריבית דה-ריבית)',
+        data: [], borderColor: '#E67E22', backgroundColor: 'rgba(230,126,34,0.12)',
+        borderWidth: 2.5, pointRadius: 0, fill: true, tension: 0.3 }
+    ]},
+    options: { ...chartDefaults, responsive: true }
+  });
+
+  const barCtx = document.getElementById('barChart').getContext('2d');
+  const barChart = new Chart(barCtx, {
+    type: 'bar',
+    data: { labels: [], datasets: [
+      { label: 'סה"כ הפקדות',
+        data: [], backgroundColor: 'rgba(74,144,217,0.75)', borderRadius: 4 },
+      { label: 'רווח מריבית',
+        data: [], backgroundColor: 'rgba(39,174,96,0.75)',  borderRadius: 4 }
+    ]},
+    options: {
+      ...chartDefaults,
+      responsive: true,
+      scales: {
+        ...chartDefaults.scales,
+        x: { ...chartDefaults.scales.x, stacked: true },
+        y: { ...chartDefaults.scales.y, stacked: true }
+      }
+    }
+  });
+
+  // ── Update ────────────────────────────────────────────────────
+  function update() {
+    const startAge      = parseInt(document.getElementById('startAge').value)      || 0;
+    const endAge        = parseInt(document.getElementById('endAge').value)        || 0;
+    const rate          = (parseFloat(document.getElementById('rate').value)       || 0) / 100;
+    const deposit       = parseFloat(document.getElementById('deposit').value)     || 0;
+    const initialDeposit = parseFloat(document.getElementById('initialDeposit').value) || 0;
+
+    if (startAge >= endAge) return;
+
+    const data = calcData(startAge, endAge, deposit, rate, initialDeposit);
+
+    // sample every N years so chart isn't overcrowded
+    const step = Math.max(1, Math.ceil(data.length / 40));
+    const sampled = data.filter((_, i) => i % step === 0 || i === data.length - 1);
+
+    const labels  = sampled.map(r => r.age + ' גיל');
+    const savings = sampled.map(r => r.savings);
+    const invest  = sampled.map(r => r.investment);
+    const profit  = sampled.map(r => r.profit);
+
+    lineChart.data.labels         = labels;
+    lineChart.data.datasets[0].data = savings;
+    lineChart.data.datasets[1].data = invest;
+    lineChart.update();
+
+    barChart.data.labels          = labels;
+    barChart.data.datasets[0].data = savings;
+    barChart.data.datasets[1].data = profit;
+    barChart.update();
+
+    const last = data[data.length - 1];
+    document.getElementById('sumSavings').textContent    = fmt(last.savings);
+    document.getElementById('sumInvestment').textContent = fmt(last.investment);
+    document.getElementById('sumProfit').textContent     = fmt(last.profit);
+    document.getElementById('netProfit').textContent     = fmt(last.profit * 0.75);
+  }
+
+  ['startAge','endAge','rate','deposit','initialDeposit'].forEach(id =>
+    document.getElementById(id).addEventListener('input', update)
+  );
+
+  update();
+</script>
+</body>
+</html>
